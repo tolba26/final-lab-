@@ -368,7 +368,7 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
 <script>
 const $=s=>document.querySelector(s),COLS=10,ROWS=7,T=112,K=1.7,XB=790,OX=XB+170,OY=160,VW=2130,VH=1190;
 const hx=c=>OX+c*T+T/2,hy=r=>OY+r*T+T/2,mk=(pn,pre,d)=>({pn:pn.split(' '),pre,d:d||{}});
-function emptyState(){return {parts:[],wires:[],id:1,iface:{power:false,v:{V1:0,V2:0,V3:0},gen:{wave:'Sine',A:1,f:1000,off:0,on:false}}}}
+function emptyState(){return {parts:[],wires:[],id:1,iface:{power:true,v:{V1:0,V2:0,V3:0},gen:{wave:'Sine',A:1,f:1000,off:0,on:true}}}}
 const TT={R:mk('A B','R',{R:1e3,adjustable:0}),C:mk('+ −','C',{C:1e-6,pol:0}),D:mk('A K','D',{type:'1N4148'}),V:mk('+ −','V',{V:5}),AC:mk('+ −','AC',{A:1,f:1000,off:0,wave:'Sine'}),GND:mk('G','GND'),NPN:mk('C B E','Q'),NMOS:mk('D G S','M',{Vth:2,K:.045}),VM:mk('+ −','VM'),AM:mk('+ −','AM'),SC:mk('+ −','SC')};
 const PR={R:[['R','Resistance','Ω']],C:[['C','Capacitance','F'],['pol','Electrolytic','chk']],V:[['V','Voltage','V']],AC:[['wave','Waveform','sel',['Sine','Square']],['A','Amplitude (peak)','V'],['f','Frequency','Hz'],['off','DC offset','V']],NMOS:[['Vth','Threshold','V'],['K','K','A/V²']]};
 const LIB=[
@@ -481,7 +481,9 @@ const msg=t=>{$('#msg').textContent=t};
 const ser=()=>JSON.stringify(S);
 function snap(){undo.push(ser());redo=[];if(undo.length>100)undo.shift()}
 function restore(str){S=JSON.parse(str);sel=pend=hl=null;modeTo('sel');chg()}
-function chg(){const live=run||sim?.dc;resetSim();if(live&&S.parts.length+S.wires.length)start();else draw()}
+let paused=false;
+function chg(){resetSim();if(!paused&&S.parts.length+S.wires.length)autoStart();else draw()}
+function autoStart(){const N=netlist();if(!N.els.length||N.errors.length){draw();return}if(N.els.some(e=>e.p.t==='AC')&&$('#mode').value==='dc')$('#mode').value='tr';start()}
 function propChg(){chg()}
 function gauss(A,b){const n=b.length;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;if(Math.abs(A[m][i])<1e-14)throw Error('singular');[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];for(let r=i+1;r<n;r++){const k=A[r][i]/A[i][i];if(k){for(let c=i;c<n;c++)A[r][c]-=k*A[i][c];b[r]-=k*b[i]}}}const x=new Float64Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
 const Vt=.02585,E=x=>Math.exp(Math.min(x,45));
@@ -1168,11 +1170,11 @@ function loadCircuit(str){
   function check(ok){if(!ok)throw Error('invalid')}
   function ident(id){check(Number.isSafeInteger(id)&&id>0&&id<1e8&&!ids.has(id));ids.add(id);clean.id=Math.max(clean.id,id+1)}
   check(data.parts.length<=70&&data.wires.length<=1500);
-  clean.iface.power=data.iface?.power!==false;
+  clean.iface.power=true;
   const g=data.iface?.gen;
   if(g){
    check(['Sine','Square'].includes(g.wave)&&[g.f,g.A,g.off].every(Number.isFinite)&&g.f>0&&g.f<=1e7&&g.A>=0&&g.A<=20&&Math.abs(g.off)<=20);
-   clean.iface.gen={wave:g.wave,f:g.f,A:g.A,off:g.off,on:!!g.on}
+   clean.iface.gen={wave:g.wave,f:g.f,A:g.A,off:g.off,on:true}
   }
   for(const key of ['V1','V2','V3']){const v=data.iface?.v?.[key]??0;check(Number.isFinite(v)&&Math.abs(v)<=20);clean.iface.v[key]=v}
   for(const p of data.parts){
@@ -1227,7 +1229,7 @@ const actions={
  for(let i=0;i<2;i++)$('#src'+i).value='P'+(i+1);
  v={x:0,y:0,k:1};resetInstrumentSession();draw()},
  zi:()=>zoom(1.2),zo:()=>zoom(.83),fit:()=>{v={x:0,y:0,k:1};draw(1)},
- run:()=>runNow(),stop:()=>{stopSim();draw()},reset:()=>{resetSim();draw();msg('')},
+ run:()=>{paused=false;runNow()},stop:()=>{paused=true;stopSim();draw()},reset:()=>{resetSim();draw();msg('')},
  meter:()=>{setView('meter',true);draw()},
  scopeView:()=>{setView('scope',true);draw()},
  power:()=>{snap();iface().power=!iface().power;chg()},
