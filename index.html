@@ -227,6 +227,12 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
 @keyframes gpop{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
 #guide.celebrate{animation:gglow 1.2s ease-out}
 @keyframes gglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+#lib #guide .g-sol{width:100%;min-height:32px;background:transparent;border:1px dashed var(--bd);color:var(--mu);font-weight:600}
+#lib #guide .g-sol:hover{border-color:#e0a100;color:#b77f00;background:color-mix(in srgb,#ffb800 10%,transparent)}
+#lib .g-steps button.helped{background:color-mix(in srgb,#ffb800 14%,transparent);border-color:color-mix(in srgb,#ffb800 50%,transparent);color:#b77f00}
+.g-result .pin-msg{margin:3px 0}.g-result .pin-msg b{color:var(--tx)}
+#bd .pin-bad{animation:pinbad 1s ease-in-out infinite}
+@keyframes pinbad{50%{stroke-opacity:.25;stroke-width:9}}
 .fig-dlg img{display:block;width:100%;max-height:70dvh;object-fit:contain;background:#fff;border-radius:10px;padding:10px;box-sizing:border-box}
 #dlg{backdrop-filter:blur(3px)}#dlg>div{border-radius:14px;box-shadow:0 20px 60px #0006}
 
@@ -281,6 +287,7 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
    <details class="g-hints" id="gHints"><summary>Need a hint?</summary><ol id="gProc"></ol></details>
    <div class="g-result" id="gResult" aria-live="polite"></div>
    <div class="g-actions"><button type="button" class="g-primary" data-g="check">✓ Check my circuit</button><button type="button" class="g-next" data-g="next">Skip →</button></div>
+   <button type="button" class="g-sol" data-g="solve" title="Build the correct circuit on the board">💡 Show solution</button>
   </div>
  </section>
  <h4 class="parts-head">Parts bin</h4>
@@ -836,8 +843,11 @@ const ST='stroke="#dfe6ee" stroke-width="5" fill="none" stroke-linecap="round" s
 const SY={R:()=>'<path d="M0 0H34l5-9 8 18 8-18 8 18 8-18 5 9H112"/>',
 C:(p,x,t)=>'<path d="M0 0H48M48-14V14M64 0H112"/>'+(p.pol?'<path d="M64-14Q76 0 64 14"/>'+t(38,-14,'+'):'<path d="M64-14V14"/>'),
 D:()=>'<path d="M0 0H44M44-12V12L68 0ZM68-12V12M68 0H112"/>',
-NPN:()=>'<g stroke="#f2f6fb" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0L28 25L47 43M112 0H82V43H47M47 43V69M47 69L28 87L0 112"/><path d="M27 83L0 112L39 96Z" fill="#f2f6fb" stroke="none"/></g>',
-NMOS:()=>'<g stroke="#f2f6fb" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0L30 30M0 112L30 82M30 30V82M112 0H78V43M65 43V69M78 43H65M78 69H65"/><path d="M19 88L0 112L31 99Z" fill="#f2f6fb" stroke="none"/></g>',
+// Pins sit at C/D (0,0), B/G (112,0), E/S (0,112) before rotation.
+// NPN: base lead into the middle of the base bar, collector and emitter leave the bar at an angle, arrow out on the emitter.
+NPN:()=>'<g stroke="#f2f6fb" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="44" cy="56" r="34" fill="#1d232c" stroke="#9aa6b5" stroke-width="2.4"/><path d="M52 32V80" stroke-width="5"/><path d="M112 0H90V56H52"/><path d="M52 44L24 28L0 0"/><path d="M52 68L24 84L0 112"/><path d="M30 80.6L42.5 80.3L36.5 69.9Z" fill="#f2f6fb" stroke-width="1.5"/></g>',
+// NMOS (enhancement): gate plate beside a broken channel, body arrow pointing in, body tied to source.
+NMOS:()=>'<g stroke="#f2f6fb" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="44" cy="56" r="34" fill="#1d232c" stroke="#9aa6b5" stroke-width="2.4"/><path d="M112 0H90V56H60M60 34V78"/><path d="M48 32V44M48 50V62M48 68V80" stroke-width="5"/><path d="M48 38H26L0 0M48 74H26L0 112M26 74V56H40"/><path d="M47 56L38 51V61Z" fill="#f2f6fb" stroke-width="1.5"/></g>',
 V:(p,x,t)=>'<path d="M0 0H36M76 0H112"/><circle cx="56" r="20" fill="#222"/>'+t(44,5,'+')+t(68,5,'−'),
 AC:()=>'<path d="M0 0H36M76 0H112"/><circle cx="56" r="20" fill="#222"/><path d="M44 0q6-12 12 0t12 0"/>',
 GND:()=>'<path d="M0 0V12M-14 12H14M-9 19H9M-4 26H4"/>',
@@ -853,6 +863,7 @@ function lab(p){
   default:return model(p);
  }
 }
+let guideBad=new Set(); // 'partId:pinIndex' flagged by the lab guide's circuit check
 function psvg(p,un){
  const on=sel?.k==='p'&&sel.id===p.id,tri=TRI.includes(p.t),ps=pins(p),vertical=p.rot%2;
  const x=hx(p.c),y=hy(p.r),angle=p.rot*90;
@@ -871,6 +882,7 @@ function psvg(p,un){
   const xx=hx(c)-x,yy=hy(r)-y;
   let pin=TT[p.t].pn[k];
   if(p.t==='C'&&!p.pol)pin=k?'B':'A';
+  if(guideBad.has(p.id+':'+k))svg+=`<circle class="pin-bad" cx="${xx}" cy="${yy}" r="22" fill="none" stroke="#ff9f0a" stroke-width="5"/>`;
   svg+=`<circle cx="${xx}" cy="${yy}" r="12" fill="none" stroke="${un.has(p.id+':'+k)?'#ff5252':'#8fd3ff'}" stroke-width="4"/>`;
   if(p.t!=='GND'&&p.t!=='R'&&(p.t!=='C'||p.pol))svg+=`<text x="${xx+(vertical&&!tri?23:0)}" y="${yy+(vertical&&!tri?5:-19)}" fill="#d5efff" text-anchor="middle" font-weight="600" font-size="18" stroke="#111" stroke-width="5" paint-order="stroke">${pin}</text>`;
  });
@@ -1308,7 +1320,7 @@ const AC_=(a,b)=>({t:'AC',n:[a,b]}),R_=(v,a,b)=>({t:'R',v,n:[a,b]}),C_=(v,a,b)=>
 const SINE5={wave:'Sine',f:1000,A:5},SQ5={wave:'Square',f:1000,A:5},SMALL={wave:'Sine',f:1000,A:.01};
 const lab1=[AC_('in','gnd'),D_('in','k'),R_(1000,'k','m'),R_(1000,'m','gnd')];
 const half=[AC_('in','gnd'),D_('in','out'),R_(1000,'out','gnd')];
-const bridge=[AC_('a','b'),D_('a','p'),D_('b','p'),D_('n','a'),D_('n','b'),R_(1000,'p','n')];
+const bridge=[{t:'AC',n:['a','b'],floating:true},D_('a','p'),D_('b','p'),D_('n','a'),D_('n','b'),R_(1000,'p','n')];
 const clampN=[AC_('in','gnd'),C_(1e-6,'in','o'),R_(1e5,'o','gnd'),D_('o','gnd')];
 const clampP=[AC_('in','gnd'),C_(1e-6,'in','o'),R_(1e5,'o','gnd'),D_('gnd','o')];
 const bjtDC=[V_(10,'vcc','gnd'),R_(47e3,'vcc','b'),R_(1e4,'b','gnd'),R_(4700,'vcc','c'),R_(1000,'e','gnd'),NPN_('c','b','e')];
@@ -1319,7 +1331,7 @@ const mosAC=[...mosDC,AC_('in','gnd'),C_(1e-6,'in','g'),C_(1e-6,'d','out')];
 const GUIDE=[
  [{guided:true,title:'Diode characteristics',fig:'1-5a',cap:'Fig. 5 · Diode in series with two 1 kΩ resistors',
    goal:'Build the circuit of Fig. 5 step by step. Each step ticks itself off as soon as the board matches.',
-   spec:lab1,src:SINE5,
+   spec:lab1,src:SINE5,probes:[['in','k'],['m','gnd']],
    live:[
     ['Place a 1N4148 diode on a tie point',()=>S.parts.some(p=>p.t==='D')],
     ['Place two 1 kΩ resistors',()=>S.parts.filter(p=>p.t==='R'&&near(p.R,1000)).length>=2],
@@ -1329,59 +1341,59 @@ const GUIDE=[
     ['Oscilloscope → Run waveform and look at the diode voltage',()=>G.ran],
    ],
    observe:'The diode voltage stops near +0.7 V on the positive half and follows the input on the negative half. Move CH2 across R2 and pick the X-Y view to trace the I-V curve.'}],
- [{title:'Half-wave rectifier',fig:'2-2a',cap:'Fig. 1 · Half-wave rectifier',fresh:true,spec:half,src:SINE5,
+ [{title:'Half-wave rectifier',fig:'2-2a',cap:'Fig. 1 · Half-wave rectifier',fresh:true,spec:half,src:SINE5,probes:[['in','gnd'],['out','gnd']],
    goal:'Build the half-wave rectifier from the diagram and watch Vout on the scope.',
    hints:['One 1N4148 and one 1 kΩ resistor.','Generator S: Sine, 1 kHz, 5 V peak. ⊥ goes to the bottom of the resistor.','Diode anode on S, cathode on the top of the resistor (this node is Vout).','CH1 across the resistor, DC coupling, then Run waveform.'],
    observe:'Only the positive half-cycles reach the load, with a peak near 5 − 0.7 ≈ 4.3 V.'},
-  {title:'Add the reservoir capacitor',fig:'2-2b',cap:'Fig. 2 · Half-wave rectifier with a 10 µF capacitor',spec:[...half,C_(1e-5,'out','gnd')],src:SINE5,
+  {title:'Add the reservoir capacitor',fig:'2-2b',cap:'Fig. 2 · Half-wave rectifier with a 10 µF capacitor',spec:[...half,C_(1e-5,'out','gnd')],src:SINE5,probes:[['in','gnd'],['out','gnd']],
    goal:'Keep the rectifier and add the 10 µF capacitor in parallel with the load.',
    hints:['Put the 10 µF across the 1 kΩ, with + on the diode cathode side.','RC = 1 kΩ × 10 µF = 10 ms, ten times the 1 ms period.'],
    observe:'The capacitor holds the peak between pulses, so the ripple becomes much smaller.'},
-  {title:'Full-wave bridge rectifier',fig:'2-3a',cap:'Fig. 3 · Bridge rectifier',fresh:true,spec:bridge,src:SINE5,
+  {title:'Full-wave bridge rectifier',fig:'2-3a',cap:'Fig. 3 · Bridge rectifier',fresh:true,spec:bridge,src:SINE5,probes:[['p','n']],ground:'n',
    goal:'Build the four-diode bridge. The input source must float.',
    hints:['Use the AC source part (Sources → AC source). Generator S shares ground with ⊥ and would short the bridge.','Two cathodes meet at + (Vout). Two anodes meet at − (ground).','Each AC terminal goes to one anode and one cathode.','Ground the − corner with a Ground part and put CH1 across the 1 kΩ.'],
    observe:'Both half-cycles come out positive, so the ripple is at 2 kHz.'},
-  {title:'Bridge with smoothing capacitor',fig:'2-3a',cap:'Fig. 4 · Fig. 3 plus 10 µF across the 1 kΩ load',spec:[...bridge,C_(1e-5,'p','n')],src:SINE5,
+  {title:'Bridge with smoothing capacitor',fig:'2-3a',cap:'Fig. 4 · Fig. 3 plus 10 µF across the 1 kΩ load',spec:[...bridge,C_(1e-5,'p','n')],src:SINE5,probes:[['p','n']],ground:'n',
    goal:'Add the 10 µF smoothing capacitor across the bridge load.',
    hints:['Put the capacitor across the 1 kΩ, with + on the Vout corner.'],
    observe:'Ripple is smaller than in the half-wave case because the capacitor recharges twice per period.'}],
  [{title:'Double clipper',fig:'3-2b',cap:'Fig. 1 · Double clipper (V1 = 2.3 V, V2 = 1.3 V)',fresh:true,
-   spec:[AC_('in','gnd'),R_(1000,'in','o'),D_('o','x'),V_(2.3,'x','gnd',true),D_('y','o'),V_(1.3,'gnd','y',true)],src:SINE5,
+   spec:[AC_('in','gnd'),R_(1000,'in','o'),D_('o','x'),V_(2.3,'x','gnd',true),D_('y','o'),V_(1.3,'gnd','y',true)],src:SINE5,probes:[['in','gnd'],['o','gnd']],
    goal:'Build both clipping branches and see the sine wave limited on both sides.',
    hints:['Generator S: Sine 1 kHz, 5 V peak → 1 kΩ → Vout node.','D1: anode on Vout, cathode on + of V1 = 2.3 V. The other side of V1 goes to ground.','D2: cathode on Vout, anode on a source that sits 1.3 V below ground (V2 = −1.3 V on the interface, or a DC source part flipped).','For V1/V2 on the interface, link COM to ⊥.'],
    observe:'The output is clipped near +3.0 V (2.3 + 0.7) and −2.0 V (−1.3 − 0.7).'},
-  {title:'Clamping circuit',fig:'3-3a',cap:'Fig. 2 · Clamper (diode as drawn)',fresh:true,spec:clampN,src:SQ5,
+  {title:'Clamping circuit',fig:'3-3a',cap:'Fig. 2 · Clamper (diode as drawn)',fresh:true,spec:clampN,src:SQ5,probes:[['in','gnd'],['o','gnd']],
    goal:'Build the clamper with a ±5 V square wave input.',
    hints:['Generator: Square, 1 kHz, 5 V peak (+5 V / −5 V).','1 µF in series from S to the Vout node.','100 kΩ and the diode from Vout to ground. Anode on Vout, cathode on ground, as drawn.'],
    observe:'The whole waveform shifts down: the top sits near +0.7 V and the bottom near −9.3 V.'},
-  {title:'Reverse the diode',fig:'3-3a',cap:'Same circuit with the diode turned upside down',spec:clampP,src:SQ5,
+  {title:'Reverse the diode',fig:'3-3a',cap:'Same circuit with the diode turned upside down',spec:clampP,src:SQ5,probes:[['in','gnd'],['o','gnd']],
    goal:'Flip the diode and compare the output.',
    hints:['Select the diode and press R twice to rotate it 180°, so the cathode is on Vout.'],
    observe:'Now the waveform sits above zero: bottom near −0.7 V, top near +9.3 V.'}],
  [{title:'BJT DC bias',fig:'4-1a',cap:'Fig. 1 · Voltage-divider bias, VCC = +10 V',fresh:true,spec:bjtDC,
    goal:'Build the bias network and find the Q-point.',
    hints:['Supply: V1 = 10 V with COM linked to ⊥, or a DC source part set to 10 V.','Divider: 47 kΩ from VCC to base, 10 kΩ from base to ground.','RC = 4.7 kΩ from VCC to collector. RE = 1 kΩ from emitter to ground.','2N2222 pins are C, B, E. Select the part to see which wire goes where.'],
-   observe:'Measure VBE (≈ 0.65 V) and VCE. Put E/F in series to read IC and IB, then βdc = IC / IB.'},
-  {title:'Common-emitter amplifier',fig:'4-2a',cap:'Fig. 2 · CE amplifier (C3 not fitted yet)',spec:bjtAC,src:SMALL,
+   observe:'Expected Q-point: VB ≈ 1.71 V, VE ≈ 1.06 V, VBE ≈ 0.66 V, VC ≈ 5.07 V, VCE ≈ 4.0 V, IC ≈ 1.05 mA, IE ≈ 1.06 mA, IB ≈ 5.2 µA. So βdc = IC/IB ≈ 200, αdc = β/(β+1) ≈ 0.995, re = 25 mV/IE ≈ 24 Ω. Check: VTH = 10·10k/57k = 1.75 V, RTH = 47k‖10k = 8.25 kΩ, IE = (1.75 − 0.66)/(1k + 8.25k/201) ≈ 1.05 mA.'},
+  {title:'Common-emitter amplifier',fig:'4-2a',cap:'Fig. 2 · CE amplifier (C3 not fitted yet)',spec:bjtAC,src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Turn the biased transistor into an amplifier.',
    hints:['Keep the bias circuit. Add C1 = 1 µF from S to the base and C2 = 1 µF from the collector to Vout.','Generator: Sine, 1 kHz, 10 mV peak.','CH1 on Vin, CH2 on Vout, both AC coupling.'],
-   observe:'Gain ≈ −RC / (RE + re) ≈ −4.6 (inverted output).'},
-  {title:'Add the bypass capacitor',fig:'4-2a',cap:'Fig. 2 · now with C3 = 100 µF across RE',spec:[...bjtAC,C_(1e-4,'e','gnd')],src:SMALL,
+   observe:'Gain ≈ −RC/(RE + re) = −4.7k/1.024k ≈ −4.6 (the simulator measures −4.5): 20 mVpp in gives ≈ 91 mVpp out, inverted.'},
+  {title:'Add the bypass capacitor',fig:'4-2a',cap:'Fig. 2 · now with C3 = 100 µF across RE',spec:[...bjtAC,C_(1e-4,'e','gnd')],src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Bypass RE and measure the new gain.',
    hints:['100 µF from the emitter to ground, + on the emitter.','Reduce the input if the output clips.'],
-   observe:'With RE bypassed, gain ≈ −RC / re, which is much larger than before.'}],
+   observe:'With RE bypassed, gain ≈ −RC/re = −gm·RC ≈ −190 (the simulator measures ≈ −186): 20 mVpp in gives ≈ 3.7 Vpp out. That is about 40 times the gain without the capacitor, because RE no longer gives negative feedback for AC.'}],
  [{title:'MOSFET DC bias',fig:'5-2a',cap:'Fig. 1 · Common-source bias, VDD = +18 V',fresh:true,spec:mosDC,
    goal:'Bias the 2N7000 in saturation.',
    hints:['Supply 18 V: a DC source part, or V1 = 18 V with COM on ⊥.','R3 = 4.7 MΩ from VDD to gate, R2 = 1 MΩ from gate to ground.','R1 = 4.7 kΩ from VDD to drain, R4 = 500 Ω from source to ground.','2N7000 pins are D, G, S.'],
-   observe:'VG ≈ 18 × 1 M / 5.7 M ≈ 3.2 V. Check VDS > VGS − Vth so the MOSFET is saturated.'},
-  {title:'Common-source amplifier',fig:'5-3a',cap:'Fig. 2 · CS amplifier (C3 not fitted yet)',spec:mosAC,src:SMALL,
+   observe:'Expected (model Vth = 2 V, K = 45 mA/V², ID = K(VGS − Vth)²): VG = 18·1M/5.7M ≈ 3.16 V, VS ≈ 0.95 V, VGS ≈ 2.21 V, ID = IS ≈ 1.90 mA, VD ≈ 9.05 V, VDS ≈ 8.1 V. VDS > VGS − Vth ≈ 0.21 V, so the MOSFET is in saturation.'},
+  {title:'Common-source amplifier',fig:'5-3a',cap:'Fig. 2 · CS amplifier (C3 not fitted yet)',spec:mosAC,src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Add the coupling capacitors and amplify a 10 mV signal.',
    hints:['C3 = 1 µF from S to the gate, C2 = 1 µF from the drain to Vout.','Generator: Sine, 1 kHz, 10 mV peak.','CH1 on Vin, CH2 on Vout, AC coupling.'],
-   observe:'The output is inverted. Gain ≈ −gm·RD / (1 + gm·RS).'},
-  {title:'Add the bypass capacitor',fig:'5-3a',cap:'Fig. 2 · now with 100 µF across R4',spec:[...mosAC,C_(1e-4,'s','gnd')],src:SMALL,
+   observe:'gm = 2K(VGS − Vth) ≈ 18.5 mS. Gain ≈ −gm·RD/(1 + gm·RS) = −87/10.3 ≈ −8.5 (the simulator measures −8.4): 20 mVpp in gives ≈ 170 mVpp out, inverted.'},
+  {title:'Add the bypass capacitor',fig:'5-3a',cap:'Fig. 2 · now with 100 µF across R4',spec:[...mosAC,C_(1e-4,'s','gnd')],src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Bypass the source resistor and compare the gain.',
    hints:['100 µF from source to ground, + on the source.'],
-   observe:'With RS bypassed, gain ≈ −gm·RD, which is larger than before.'}]
+   observe:'With RS bypassed, gain ≈ −gm·RD ≈ −87 (the simulator measures ≈ −86): 20 mVpp in gives ≈ 1.7 Vpp out, about 10 times more than without the capacitor.'}]
 ];
 
 const G={lab:0,step:0,ok:false,checked:false,ran:false};
@@ -1399,7 +1411,7 @@ function actual(){
  const N=netlist(),par=new Map(),root=x=>{while(par.has(x))x=par.get(x);return x};
  // an ammeter in series acts like a wire for the comparison
  for(const e of N.els)if(e.p.t==='AM'){const a=root(N.f(e.hs[0])),b=root(N.f(e.hs[1]));if(a!==b)par.set(a,b)}
- const items=N.els.filter(e=>!['SC','VM','AM'].includes(e.p.t)).map(e=>({t:e.p.t,p:e.p,nets:e.hs.map(h=>root(N.f(h)))}));
+ const items=N.els.filter(e=>!['SC','VM','AM'].includes(e.p.t)).map(e=>({t:e.p.t,p:e.p,hs:e.hs,nets:e.hs.map(h=>root(N.f(h)))}));
  return {N,items,root};
 }
 // Backtracking match of diagram parts onto board parts, keeping a one-to-one node mapping.
@@ -1469,6 +1481,101 @@ function notes(st,r){
  return out;
 }
 
+// ---- pinpoint errors: best partial match, then the pins that break it ----
+const PIN={D:['anode','cathode'],NPN:['collector','base','emitter'],NMOS:['drain','gate','source'],V:['+ terminal','− terminal'],AC:['+ terminal','− terminal']};
+function pinName(it,k){
+ if(it.p.port)return hn(it.hs[k]);
+ if(it.t==='R')return `${it.p.n} (${fmt(it.p.R,'Ω')})`;
+ if(it.t==='C')return `${it.p.n} (${fmt(it.p.C,'F')})`;
+ return `${it.p.n} ${PIN[it.t]?.[k]??TT[it.t].pn[k]}`;
+}
+function diagnose(st,r){
+ const spec=st.spec,items=r.items,asg=[],pm=[],used=new Set();let best=null,iter=0;
+ const fits=(s,it)=>s.t===it.t&&(s.v==null||near(valOf(it),s.v));
+ const perms=s=>s.n.length===3?[[0,1,2]]:(['R','C','AC'].includes(s.t)||s.sym)?[[0,1],[1,0]]:[[0,1]];
+ const score=()=>{
+  const by=new Map(),opts=[],choice=new Map(),taken=new Set();let sc=0;
+  spec.forEach((s,i)=>s.n.forEach((sn,q)=>{const an=items[asg[i]].nets[pm[i][q]],m=by.get(sn)||new Map();m.set(an,(m.get(an)||0)+1);by.set(sn,m)}));
+  for(const [sn,m] of by)for(const [an,c] of m)opts.push([c,sn,an]);
+  opts.sort((a,b)=>b[0]-a[0]);
+  for(const [c,sn,an] of opts){if(choice.has(sn)||taken.has(an))continue;choice.set(sn,an);taken.add(an);sc+=c}
+  return {sc,choice};
+ };
+ const rec=i=>{
+  if(++iter>60000)return;
+  if(i===spec.length){const {sc,choice}=score();if(!best||sc>best.sc)best={sc,choice,asg:[...asg],pm:[...pm]};return}
+  for(let j=0;j<items.length;j++){
+   if(used.has(j)||!fits(spec[i],items[j]))continue;
+   used.add(j);asg[i]=j;for(const p of perms(spec[i])){pm[i]=p;rec(i+1)}used.delete(j);
+  }
+ };
+ rec(0);
+ if(!best)return {bad:[],msgs:[]};
+ const bad=[],msgs=[],where=(i,q)=>[items[best.asg[i]],best.pm[i][q]];
+ spec.forEach((s,i)=>s.n.forEach((sn,q)=>{const [it,k]=where(i,q);if(best.choice.get(sn)!==it.nets[k])bad.push({i,q,sn,it,k})}));
+ for(const {i,q,sn,it,k} of bad.slice(0,4)){
+  const should=[];spec.forEach((s2,i2)=>s2.n.forEach((sn2,q2)=>{if(sn2===sn&&!(i2===i&&q2===q)){const [it2,k2]=where(i2,q2);should.push(pinName(it2,k2))}}));
+  const now=[];items.forEach(it2=>it2.nets.forEach((n2,k2)=>{if(n2===it.nets[k]&&!(it2===it&&k2===k))now.push(pinName(it2,k2))}));
+  const list=a=>a.length?a.slice(0,3).join(', ')+(a.length>3?'…':''):'';
+  msgs.push(`<b>${esc(pinName(it,k))}</b> should connect to ${esc(list(should)||'nothing else')}`+(now.length?`, but it is on the node with ${esc(list(now))}.`:', but it is not connected to anything.'));
+ }
+ if(bad.length>4)msgs.push(`…and ${bad.length-4} more pin${bad.length>5?'s':''} (circled in orange on the board).`);
+ return {bad,msgs};
+}
+function setBad(keys){
+ const k=[...keys].sort().join(',');
+ if(k===[...guideBad].sort().join(','))return;
+ guideBad=new Set(keys);draw(1);
+}
+
+// ---- show solution: lay the diagram out on the board ----
+function buildSolution(st){
+ const S0=emptyState();
+ const board=st.spec.filter(s=>!['V','AC'].includes(s.t)||s.floating);
+ const placed=[];
+ const free=p=>pins(p).every(([r,c])=>r>=0&&r<ROWS&&c>=0&&c<COLS)&&!placed.some(q=>pins(q).some(([a,b])=>pins(p).some(([r,c])=>a===r&&b===c)));
+ const slots=[];for(const r of [0,2,4,6,1,5,3])for(const c of [0,3,7])slots.push([r,c]);
+ const add=(s,r,c,rot)=>{const p={id:S0.id++,t:s.t,r,c,rot,lane:0,...structuredClone(TT[s.t].d)};
+  if(s.t==='R')p.R=s.v;if(s.t==='C'){p.C=s.v;p.pol=+(s.v>1e-6)}
+  if(s.t==='AC')Object.assign(p,{A:st.src.A,f:st.src.f,wave:st.src.wave,off:0});
+  const k=placed.filter(q=>q.t===s.t).length+1;p.n=TT[s.t].pre+k;
+  if(!free(p))return null;placed.push(p);p.spec=s;return p};
+ for(const s of board.filter(s=>s.n.length===3))add(s,3,4,0);
+ for(const s of board.filter(s=>s.n.length!==3)){let ok=null;for(const [r,c] of slots){ok=add(s,r,c,0);if(ok)break}if(!ok)throw Error('no room')}
+ const pts=new Map(),addPt=(net,h)=>{if(!pts.has(net))pts.set(net,[]);if(!pts.get(net).includes(h))pts.get(net).push(h)};
+ if(st.ground){for(const [r,c] of [[6,9],[6,6],[5,9]]){const g=add({t:'GND',n:[st.ground]},r,c,0);if(g)break}}
+ for(const p of placed)pins(p).forEach(([r,c],q)=>addPt(p.spec.n[q],r*COLS+c));
+ const G0=st.spec.some(s=>s.n.includes('gnd'))?'gnd':null;
+ const ac=st.spec.find(s=>s.t==='AC'&&!s.floating);
+ if(ac){addPt(ac.n[0],jack('S'));addPt(ac.n[1],jack('⊥'));S0.iface.gen={...st.src,off:0,on:true}}
+ st.spec.filter(s=>s.t==='V').forEach((s,i)=>{
+  const j='V'+(i+1);let net=s.n[0],v=s.hint;
+  if(s.n[0]===G0){net=s.n[1];v=-s.hint}
+  addPt(net,jack(j));addPt(s.n[0]===G0?s.n[0]:s.n[1],jack('COM'));
+  S0.iface.power=true;S0.iface.v[j]=v;
+ });
+ (st.probes||[]).forEach(([a,b],i)=>{const ch='AB'[i];addPt(a,jack(ch+'+'));addPt(b,jack(ch+'−'))});
+ const pos=h=>h<70?[hx(h%COLS),hy(Math.floor(h/COLS))]:[TERM[h-70].x,TERM[h-70].y];
+ const palette=['#fdd835','#43a047','#fb8c00','#ab47bc','#eceff1'];let pi=0;
+ for(const [net,hs] of pts){
+  if(hs.length<2)continue;
+  const col=net===G0||net==='n'?'#1e88e5':/^v(cc|dd)$/.test(net)?'#e53935':palette[pi++%palette.length];
+  // nearest-neighbour chain, starting from an interface jack when there is one
+  const todo=[...hs].sort((a,b)=>b-a);let at=todo.shift();
+  while(todo.length){
+   const [x,y]=pos(at);let bi=0,bd2=Infinity;
+   todo.forEach((h,i)=>{const [u,w]=pos(h),d=(u-x)**2+(w-y)**2;if(d<bd2){bd2=d;bi=i}});
+   const nx=todo.splice(bi,1)[0];S0.wires.push({id:S0.id++,a:at,b:nx,pa:pos(at),pb:pos(nx),col});at=nx;
+  }
+ }
+ placed.forEach(p=>delete p.spec);S0.parts=placed;
+ snap();resetSim();S=S0;sel=pend=hl=null;modeTo('sel');
+ for(let i=0;i<2;i++){$('#src'+i).value=st.probes?.[i]?'AB'[i]:'P'+(i+1);$('#couple'+i).value=st.src&&st.src.A<.1?'AC':'DC';$('#volts'+i).value='0'}
+ $('#display').value='Dual';
+ chg();
+ if(st.src)runNow(true);else{$('#mode').value='dc';setView('meter');start()}
+}
+
 // ---- UI ----
 const el=id=>document.getElementById(id),guide=el('guide');
 function partsChips(st){
@@ -1479,7 +1586,7 @@ function partsChips(st){
 }
 function renderSteps(){
  const steps=GUIDE[G.lab];
- el('gSteps').innerHTML=steps.map((s,i)=>`<button type="button" data-g="go" data-i="${i}" class="${i===G.step?'cur ':''}${prog.done[sid(G.lab,i)]?'done':''}" title="${esc(s.title)}" aria-current="${i===G.step?'step':'false'}"><b>${prog.done[sid(G.lab,i)]?'✓':i+1}</b><span>${s.guided?'Guided':'Ex. '+(i+1)}</span></button>`).join('');
+ el('gSteps').innerHTML=steps.map((s,i)=>`<button type="button" data-g="go" data-i="${i}" class="${i===G.step?'cur ':''}${prog.done[sid(G.lab,i)]===2?'helped':prog.done[sid(G.lab,i)]?'done':''}" title="${esc(s.title)}" aria-current="${i===G.step?'step':'false'}"><b>${prog.done[sid(G.lab,i)]===2?'💡':prog.done[sid(G.lab,i)]?'✓':i+1}</b><span>${s.guided?'Guided':'Ex. '+(i+1)}</span></button>`).join('');
  const n=Object.keys(prog.done).length;
  el('gBar').style.width=(100*n/total)+'%';
  guide.querySelector('.g-progress').title=n+' of '+total+' steps done';
@@ -1518,10 +1625,11 @@ function renderResult(){
  next.classList.toggle('ready',G.ok);
  next.disabled=lastStep&&lastLab;
  box.className='g-result';
+ if(G.ok||!G.checked||!r)setBad([]);
  if(G.ok){
   box.classList.add('pass');
   const n=r?.ok?notes(st,r):[];
-  box.innerHTML=`<strong>${st.guided?'Experiment complete!':'Correct: the circuit matches the diagram.'}</strong><p>${esc(st.observe)}</p>${n.length?'<ul>'+n.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}`;
+  box.innerHTML=`<strong>${G.viewed?'Solution built: same colour wire = same node.':st.guided?'Experiment complete!':'Correct: the circuit matches the diagram.'}</strong><p>${esc(st.observe)}</p>${n.length?'<ul>'+n.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}`;
   return;
  }
  if(!G.checked||!r){box.innerHTML='';return}
@@ -1530,13 +1638,19 @@ function renderResult(){
  r.N.errors.forEach(e=>li.push(e));
  r.missing.forEach(([k,n])=>li.push(`Missing: ${n} × ${label(k)}`));
  r.extra.forEach(([k,n])=>li.push(`Not in this diagram: ${n} × ${label(k)}`));
- if(!r.missing.length&&!r.extra.length)li.push(r.reversed?'Everything is wired, but a diode is reversed. Check which end has the band (cathode).':'All parts are there, but some connections differ from the diagram. Click a socket on the board to see everything connected to it, then compare with each node in the figure.');
+ let pinMsgs=[];
+ if(!r.missing.length&&!r.extra.length){
+  if(r.reversed)li.push('Everything is wired, but a diode is reversed. Check which end has the band (cathode).');
+  const dg=diagnose(st,r);pinMsgs=dg.msgs;
+  setBad(dg.bad.filter(b=>!b.it.p.port).map(b=>b.it.p.id+':'+b.k));
+  if(!pinMsgs.length&&!r.reversed)li.push('Some connections differ from the diagram.');
+ }else setBad([]);
  [...new Set(r.N.warnings)].filter(w=>!/DC uses the offset/.test(w)).slice(0,3).forEach(w=>li.push(w));
  if(st.guided){const todo=st.live.find(([,f])=>!f(r));if(todo&&r.ok)li.push('Next: '+todo[0])}
- box.innerHTML=`<strong>Not yet</strong><ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ box.innerHTML=`<strong>Not yet</strong><ul>${li.map(x=>`<li>${esc(x)}</li>`).join('')}${pinMsgs.map(x=>`<li class="pin-msg">${x}</li>`).join('')}</ul>`;
 }
 function succeed(){
- G.ok=true;prog.done[sid(G.lab,G.step)]=1;save();renderSteps();renderResult();
+ G.ok=true;const id0=sid(G.lab,G.step);prog.done[id0]=prog.done[id0]===1?1:G.viewed?2:1;save();renderSteps();renderResult();
  guide.classList.remove('celebrate');void guide.offsetWidth;guide.classList.add('celebrate');
 }
 let busy=0;
@@ -1558,7 +1672,7 @@ function update(){
 }
 const tick=()=>{if(!busy)busy=setTimeout(update,220)};
 function setStep(l,s,clear){
- G.lab=l;G.step=s;G.ok=false;G.checked=false;G.ran=false;G.last=null;
+ G.lab=l;G.step=s;G.ok=false;G.checked=false;G.ran=false;G.last=null;G.viewed=false;
  if(labSelect.value!==String(l)){labSelect.value=String(l);if(mode==='place')modeTo('sel');showLabParts()}
  if(clear&&cur().fresh&&(S.parts.length||S.wires.length)){actions.clear();msg('Board cleared for the new circuit. Press ↶ to get the old one back.')}
  save();render();update();
@@ -1574,6 +1688,11 @@ guide.addEventListener('click',e=>{
  if(a==='toggle'){prog.collapsed=!prog.collapsed;save();render()}
  else if(a==='go')setStep(G.lab,+b.dataset.i,false);
  else if(a==='next')next();
+ else if(a==='solve'){
+  if((S.parts.length||S.wires.length)&&!confirm('Replace the board with the solution? Press ↶ afterwards to get your own circuit back.'))return;
+  G.ok=false;G.viewed=true;G.checked=false;
+  try{buildSolution(cur())}catch(err){msg('Could not lay out this solution: '+err.message)}
+ }
  else if(a==='check'){G.checked=true;update();if(!G.ok)el('gResult').scrollIntoView({block:'nearest',behavior:'smooth'})}
  else if(a==='zoom'){
   const st=cur();
