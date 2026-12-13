@@ -233,8 +233,16 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
 .g-result .pin-msg{margin:3px 0}.g-result .pin-msg b{color:var(--tx)}
 #bd .pin-bad{animation:pinbad 1s ease-in-out infinite}
 @keyframes pinbad{50%{stroke-opacity:.25;stroke-width:9}}
+.g-real{margin:2px 0 4px;border:1px solid var(--bd);border-radius:10px;padding:6px 9px;background:rgba(255,255,255,.03)}
+.g-real summary{cursor:pointer;font-weight:600;font-size:12.5px}
+.g-real-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#lib #guide .g-real-grid button{padding:0;border:1px solid var(--bd);border-radius:7px;overflow:hidden;background:#111;cursor:zoom-in;aspect-ratio:4/3;width:100%}
+.g-real-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.g-real-note{font-size:11.5px;line-height:1.45;color:var(--mu);margin:8px 0 2px}
+.g-real-note b{color:var(--tx,#e8e8e8)}
+.fig-dlg .real-nav{display:flex;gap:8px;justify-content:center;align-items:center}
 .fig-dlg img{display:block;width:100%;max-height:70dvh;object-fit:contain;background:#fff;border-radius:10px;padding:10px;box-sizing:border-box}
-#dlg{backdrop-filter:blur(3px)}#dlg>div{border-radius:14px;box-shadow:0 20px 60px #0006}
+#dlg{backdrop-filter:blur(3px)}#dlg>div.fig-dlg{width:min(1100px,94vw)}#dlg .fig-dlg img{max-height:74dvh}#dlg>div{border-radius:14px;box-shadow:0 20px 60px #0006}
 
 /* board + instruments */
 #bd{border-radius:var(--r);box-shadow:var(--sh)}
@@ -281,6 +289,7 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:t
   <div class="g-body">
    <nav class="g-steps" id="gSteps" aria-label="Steps in this lab"></nav>
    <figure class="g-fig"><button type="button" class="g-figbtn" data-g="zoom" title="Open the diagram full size"><img id="gImg" alt=""></button><figcaption id="gCap"></figcaption></figure>
+   <details class="g-real" id="gReal"><summary>📷 From the real lab</summary><p class="g-real-note" id="gRealNote"></p><div class="g-real-grid" id="gRealGrid"></div></details>
    <p class="g-goal" id="gGoal"></p>
    <div class="g-parts" id="gParts"></div>
    <ul class="g-live" id="gLive"></ul>
@@ -363,7 +372,7 @@ function emptyState(){return {parts:[],wires:[],id:1,iface:{power:false,v:{V1:0,
 const TT={R:mk('A B','R',{R:1e3,adjustable:0}),C:mk('+ −','C',{C:1e-6,pol:0}),D:mk('A K','D',{type:'1N4148'}),V:mk('+ −','V',{V:5}),AC:mk('+ −','AC',{A:1,f:1000,off:0,wave:'Sine'}),GND:mk('G','GND'),NPN:mk('C B E','Q'),NMOS:mk('D G S','M',{Vth:2,K:.045}),VM:mk('+ −','VM'),AM:mk('+ −','AM'),SC:mk('+ −','SC')};
 const PR={R:[['R','Resistance','Ω']],C:[['C','Capacitance','F'],['pol','Electrolytic','chk']],V:[['V','Voltage','V']],AC:[['wave','Waveform','sel',['Sine','Square']],['A','Amplitude (peak)','V'],['f','Frequency','Hz'],['off','DC offset','V']],NMOS:[['Vth','Threshold','V'],['K','K','A/V²']]};
 const LIB=[
- ['Resistors',[['500 Ω',500],['1 kΩ',1000],['4.7 kΩ',4700],['10 kΩ',1e4],['47 kΩ',47e3],['100 kΩ',1e5],['1 MΩ',1e6],['4.7 MΩ',4.7e6]].map(([label,R])=>[label,'R',{R}])],
+ ['Resistors',[['500 Ω',500],['680 Ω',680],['1 kΩ',1000],['4.7 kΩ',4700],['10 kΩ',1e4],['47 kΩ',47e3],['100 kΩ',1e5],['1 MΩ',1e6],['4.7 MΩ',4.7e6]].map(([label,R])=>[label,'R',{R}])],
  ['Capacitors',[['75 pF',75e-12],['100 nF',1e-7],['1 µF',1e-6],['10 µF',1e-5],['20 µF',2e-5],['100 µF',1e-4]].map(([label,C])=>[label,'C',{C,pol:+(C>1e-6)}])],
  ['Semiconductors',[['1N4148 · Diode','D'],['2N2222 · NPN','NPN'],['2N7000 · MOSFET','NMOS']]],
  ['Sources',[['DC supply','V'],['AC source','AC'],['Ground','GND']]],
@@ -391,7 +400,7 @@ const LABS=[
  },
  {
   name:'MOSFET Transistors',
-  resistors:[500,4700,1e6,4.7e6], capacitors:[1e-6,1e-4],
+  resistors:[680,4700,1e6,4.7e6], capacitors:[1e-6,1e-4],
   devices:['NMOS'], sources:['V','AC','GND']
  }
 ];
@@ -1323,9 +1332,9 @@ const half=[AC_('in','gnd'),D_('in','out'),R_(1000,'out','gnd')];
 const bridge=[{t:'AC',n:['a','b'],floating:true},D_('a','p'),D_('b','p'),D_('n','a'),D_('n','b'),R_(1000,'p','n')];
 const clampN=[AC_('in','gnd'),C_(1e-6,'in','o'),R_(1e5,'o','gnd'),D_('o','gnd')];
 const clampP=[AC_('in','gnd'),C_(1e-6,'in','o'),R_(1e5,'o','gnd'),D_('gnd','o')];
-const bjtDC=[V_(10,'vcc','gnd'),R_(47e3,'vcc','b'),R_(1e4,'b','gnd'),R_(4700,'vcc','c'),R_(1000,'e','gnd'),NPN_('c','b','e')];
+const bjtDC=[V_(15,'vcc','gnd'),R_(47e3,'vcc','b'),R_(1e4,'b','gnd'),R_(4700,'vcc','c'),R_(1000,'e','gnd'),NPN_('c','b','e')];
 const bjtAC=[...bjtDC,AC_('in','gnd'),C_(1e-6,'in','b'),C_(1e-6,'c','out')];
-const mosDC=[V_(18,'vdd','gnd'),R_(4.7e6,'vdd','g'),R_(1e6,'g','gnd'),R_(4700,'vdd','d'),R_(500,'s','gnd'),NMOS_('d','g','s')];
+const mosDC=[V_(15,'vdd','gnd'),R_(4.7e6,'vdd','g'),R_(1e6,'g','gnd'),R_(4700,'vdd','d'),R_(680,'s','gnd'),NMOS_('d','g','s')];
 const mosAC=[...mosDC,AC_('in','gnd'),C_(1e-6,'in','g'),C_(1e-6,'d','out')];
 
 const GUIDE=[
@@ -1369,31 +1378,31 @@ const GUIDE=[
   {title:'Reverse the diode',fig:'3-3a',cap:'Same circuit with the diode turned upside down',spec:clampP,src:SQ5,probes:[['in','gnd'],['o','gnd']],
    goal:'Flip the diode and compare the output.',
    hints:['Select the diode and press R twice to rotate it 180°, so the cathode is on Vout.'],
-   observe:'Now the waveform sits above zero: bottom near −0.7 V, top near +9.3 V.'}],
- [{title:'BJT DC bias',fig:'4-1a',cap:'Fig. 1 · Voltage-divider bias, VCC = +10 V',fresh:true,spec:bjtDC,
+   observe:'Now the waveform sits above zero: bottom near −0.7 V, top near +9.3 V. This is the version built in the real lab (see the photos above).'}],
+ [{title:'BJT DC bias',fig:'4-1a',cap:'Fig. 1 · Voltage-divider bias. The real lab used VCC = +15 V (the simulator does too)',fresh:true,spec:bjtDC,
    goal:'Build the bias network and find the Q-point.',
-   hints:['Supply: V1 = 10 V with COM linked to ⊥, or a DC source part set to 10 V.','Divider: 47 kΩ from VCC to base, 10 kΩ from base to ground.','RC = 4.7 kΩ from VCC to collector. RE = 1 kΩ from emitter to ground.','2N2222 pins are C, B, E. Select the part to see which wire goes where.'],
-   observe:'Expected Q-point: VB ≈ 1.71 V, VE ≈ 1.06 V, VBE ≈ 0.66 V, VC ≈ 5.07 V, VCE ≈ 4.0 V, IC ≈ 1.05 mA, IE ≈ 1.06 mA, IB ≈ 5.2 µA. So βdc = IC/IB ≈ 200, αdc = β/(β+1) ≈ 0.995, re = 25 mV/IE ≈ 24 Ω. Check: VTH = 10·10k/57k = 1.75 V, RTH = 47k‖10k = 8.25 kΩ, IE = (1.75 − 0.66)/(1k + 8.25k/201) ≈ 1.05 mA.'},
+   hints:['Supply: V1 = 15 V (as in the real lab) with COM linked to ⊥, or a DC source part set to 15 V.','Divider: 47 kΩ from VCC to base, 10 kΩ from base to ground.','RC = 4.7 kΩ from VCC to collector. RE = 1 kΩ from emitter to ground.','2N2222 pins are C, B, E. Select the part to see which wire goes where.'],
+   observe:'Expected Q-point at 15 V: VB ≈ 2.55 V, VE ≈ 1.88 V, VBE ≈ 0.67 V, VC ≈ 6.19 V, VCE ≈ 4.3 V, IC ≈ 1.87 mA, IE ≈ 1.88 mA, IB ≈ 9.4 µA. So βdc = IC/IB ≈ 200, αdc = β/(β+1) ≈ 0.995, re = 25 mV/IE ≈ 13 Ω. Check: VTH = 15·10k/57k = 2.63 V, RTH = 47k‖10k = 8.25 kΩ, IE = (2.63 − 0.67)/(1k + 8.25k/201) ≈ 1.88 mA. Real lab (BC547): VCE = 3.9 V, IC = 2.0 mA.'},
   {title:'Common-emitter amplifier',fig:'4-2a',cap:'Fig. 2 · CE amplifier (C3 not fitted yet)',spec:bjtAC,src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Turn the biased transistor into an amplifier.',
    hints:['Keep the bias circuit. Add C1 = 1 µF from S to the base and C2 = 1 µF from the collector to Vout.','Generator: Sine, 1 kHz, 10 mV peak.','CH1 on Vin, CH2 on Vout, both AC coupling.'],
-   observe:'Gain ≈ −RC/(RE + re) = −4.7k/1.024k ≈ −4.6 (the simulator measures −4.5): 20 mVpp in gives ≈ 91 mVpp out, inverted.'},
+   observe:'Gain ≈ −RC/(RE + re) = −4.7k/1.013k ≈ −4.6 (the simulator measures −4.6): 20 mVpp in gives ≈ 92 mVpp out, inverted.'},
   {title:'Add the bypass capacitor',fig:'4-2a',cap:'Fig. 2 · now with C3 = 100 µF across RE',spec:[...bjtAC,C_(1e-4,'e','gnd')],src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Bypass RE and measure the new gain.',
    hints:['100 µF from the emitter to ground, + on the emitter.','Reduce the input if the output clips.'],
-   observe:'With RE bypassed, gain ≈ −RC/re = −gm·RC ≈ −190 (the simulator measures ≈ −186): 20 mVpp in gives ≈ 3.7 Vpp out. That is about 40 times the gain without the capacitor, because RE no longer gives negative feedback for AC.'}],
- [{title:'MOSFET DC bias',fig:'5-2a',cap:'Fig. 1 · Common-source bias, VDD = +18 V',fresh:true,spec:mosDC,
+   observe:'With RE bypassed, gain ≈ −RC/re = −gm·RC ≈ −4.7k/13.3 ≈ −350 (the simulator measures ≈ −330, a little lower because a 10 mV input is not truly small for the B-E junction): 20 mVpp in gives ≈ 6.6 Vpp out, slightly distorted. That is about 70 times the gain without the capacitor, because RE no longer gives negative feedback for AC.'}],
+ [{title:'MOSFET DC bias',fig:'5-2a',cap:'Fig. 1 · Common-source bias. The real lab used VDD = +15 V and R4 = 680 Ω (the simulator does too)',fresh:true,spec:mosDC,
    goal:'Bias the 2N7000 in saturation.',
-   hints:['Supply 18 V: a DC source part, or V1 = 18 V with COM on ⊥.','R3 = 4.7 MΩ from VDD to gate, R2 = 1 MΩ from gate to ground.','R1 = 4.7 kΩ from VDD to drain, R4 = 500 Ω from source to ground.','2N7000 pins are D, G, S.'],
-   observe:'Expected (model Vth = 2 V, K = 45 mA/V², ID = K(VGS − Vth)²): VG = 18·1M/5.7M ≈ 3.16 V, VS ≈ 0.95 V, VGS ≈ 2.21 V, ID = IS ≈ 1.90 mA, VD ≈ 9.05 V, VDS ≈ 8.1 V. VDS > VGS − Vth ≈ 0.21 V, so the MOSFET is in saturation.'},
+   hints:['Supply 15 V (as in the real lab): V1 = 15 V with COM on ⊥, or a DC source part.','R3 = 4.7 MΩ from VDD to gate, R2 = 1 MΩ from gate to ground.','R1 = 4.7 kΩ from VDD to drain, R4 = 680 Ω from source to ground (the manual lists 500 Ω; the lab used 680 Ω).','2N7000 pins are D, G, S.'],
+   observe:'Expected (model Vth = 2 V, K = 45 mA/V², ID = K(VGS − Vth)²): VG = 15·1M/5.7M ≈ 2.63 V, VS ≈ 0.50 V, VGS ≈ 2.13 V, ID = IS ≈ 0.74 mA, VD ≈ 11.5 V, VDS ≈ 11.0 V. VDS > VGS − Vth ≈ 0.13 V, so the MOSFET is in saturation. Real lab: VGS = 1.9 V, VDS = 9.6 V, ID = IS = 0.7 mA.'},
   {title:'Common-source amplifier',fig:'5-3a',cap:'Fig. 2 · CS amplifier (C3 not fitted yet)',spec:mosAC,src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Add the coupling capacitors and amplify a 10 mV signal.',
    hints:['C3 = 1 µF from S to the gate, C2 = 1 µF from the drain to Vout.','Generator: Sine, 1 kHz, 10 mV peak.','CH1 on Vin, CH2 on Vout, AC coupling.'],
-   observe:'gm = 2K(VGS − Vth) ≈ 18.5 mS. Gain ≈ −gm·RD/(1 + gm·RS) = −87/10.3 ≈ −8.5 (the simulator measures −8.4): 20 mVpp in gives ≈ 170 mVpp out, inverted.'},
+   observe:'gm = 2K(VGS − Vth) ≈ 11.5 mS. Gain ≈ −gm·RD/(1 + gm·RS) = −54/8.8 ≈ −6.1 (the simulator measures −6.1): 20 mVpp in gives ≈ 122 mVpp out, inverted.'},
   {title:'Add the bypass capacitor',fig:'5-3a',cap:'Fig. 2 · now with 100 µF across R4',spec:[...mosAC,C_(1e-4,'s','gnd')],src:SMALL,probes:[['in','gnd'],['out','gnd']],
    goal:'Bypass the source resistor and compare the gain.',
    hints:['100 µF from source to ground, + on the source.'],
-   observe:'With RS bypassed, gain ≈ −gm·RD ≈ −87 (the simulator measures ≈ −86): 20 mVpp in gives ≈ 1.7 Vpp out, about 10 times more than without the capacitor.'}]
+   observe:'With RS bypassed, gain ≈ −gm·RD ≈ −54 (the simulator measures ≈ −54): 20 mVpp in gives ≈ 1.08 Vpp out, about 9 times more than without the capacitor.'}]
 ];
 
 const G={lab:0,step:0,ok:false,checked:false,ran:false};
@@ -1592,12 +1601,41 @@ function renderSteps(){
  guide.querySelector('.g-progress').title=n+' of '+total+' steps done';
  [...labSelect.options].forEach(o=>{if(o.value==='')return;const l=+o.value,done=GUIDE[l].every((_,i)=>prog.done[sid(l,i)]);o.textContent='Lab '+(l+1)+' · '+LABS[l].name+(done?'  ✓':'')});
 }
+// photos and readings from the real lab session (lab-photos/)
+const REAL=[
+ {note:'<b>Function generator:</b> Sine, amplitude 50 % (5 V peak), 1 kHz. CH A across the diode, CH B across one 1 kΩ. <b>Expected:</b> V<sub>D</sub> ≈ +0.7 V on the positive half and −5 V on the negative half; V<sub>R</sub> peak ≈ (5 − 0.7)/2 ≈ 2.15 V (the scope cursor read 2.13 V). X-Y mode (CH A = X, CH B = Y) draws the diode I–V curve with its knee at 0.7 V.',
+  photos:[['lab1-p1','Whiteboard: circuit, V<sub>D</sub>(t), V<sub>R</sub>(t) and the X-Y curve'],['lab1-p2','Real board wiring'],['lab1-p4','Function generator: Sine, 50 %, 1 kHz'],['lab1-p3','Scope: V<sub>R</sub> (red) and V<sub>D</sub> (blue)'],['lab1-p5','Scope, X/T mode'],['lab1-p6','Scope, X-Y mode (I–V curve)']]},
+ {note:'<b>Half-wave:</b> V<sub>o</sub> peak ≈ 5 − 0.7 = 4.3 V. <b>Full-wave bridge:</b> two diodes conduct at a time, so V<sub>o</sub> peak ≈ 5 − 2×0.7 = 3.6 V and the ripple frequency doubles to 2 kHz. With the 10 µF capacitor both outputs become almost flat DC. Report: V<sub>o</sub>(t) for HWR and FWR, each with and without the capacitor.',
+  photos:[['lab2-p1','Whiteboard: HWR and FWR with expected V<sub>o</sub>(t)'],['lab2-p2','HWR on the board'],['lab2-p3','HWR output'],['lab2-p4','HWR + 10 µF on the board'],['lab2-p5','HWR + 10 µF output'],['lab2-p6','Bridge (D1–D4) on the board'],['lab2-p7','FWR output'],['lab2-p8','Bridge + 10 µF on the board'],['lab2-p9','FWR + 10 µF output']]},
+ {note:'<b>Clipper:</b> the batteries are the DC supply, V1 = 2.3 V and V2 = 1.3 V. The output is clipped at +3 V (2.3 + 0.7) and −2 V (−1.3 − 0.7). <b>Clamper:</b> C = 1 µF, R = 100 kΩ, square wave ±5 V. On the real board the diode was fitted so the output sits between −0.7 V and +9.3 V; that is the “Reverse the diode” exercise here.',
+  photos:[['lab3-p1','Whiteboard: clipper (3 V / −2 V) and clamper (−0.7 V … 9.3 V)'],['lab3-p2','Clipper on the board'],['lab3-p3','Clipper output, DC supply 2.3 V and 1.3 V'],['lab3-p4','Clamper on the board'],['lab3-p5','Clamper output']]},
+ {note:'<b>The real lab used V<sub>CC</sub> = 15 V</b> on V1 (the simulator now does too) with the BC547 module PS2123-1D. <b>Readings:</b> V<sub>CE</sub> = 3.9 V, I<sub>C</sub> = 2.0 mA. Hand check: V<sub>TH</sub> = 15·10k/57k = 2.63 V, R<sub>TH</sub> = 8.25 kΩ, I<sub>E</sub> = (2.63 − 0.68)/(1k + 8.25k/201) ≈ 1.88 mA, V<sub>CE</sub> ≈ 15 − 1.87·4.7 − 1.88·1 ≈ 4.3 V.',
+  photos:[['lab4-p1','Whiteboard: DC analysis at 15 V'],['lab4-p2','Board wiring'],['lab4-p3','Board with the meter connected'],['lab4-p4','Board with the meter connected (second reading)'],['lab4-p5','Ammeter reading 0.6'],['lab4-p6','Voltmeter: V<sub>CE</sub> = 3.9 V'],['lab4-p7','Ammeter: I<sub>C</sub> = 2.0 mA']]},
+ {note:'<b>The real lab used V<sub>DD</sub> = 15 V and R<sub>S</sub> = 680 Ω</b> (the manual lists 500 Ω); R<sub>D</sub> = 4.7 kΩ, gate divider 4.7 MΩ / 1 MΩ (written 4.2 MΩ on the whiteboard). The simulator now uses the same values. <b>Readings:</b> V<sub>GS</sub> = 1.9 V, V<sub>DS</sub> = 9.6 V, I<sub>D</sub> = I<sub>S</sub> = 0.7 mA. The current matches the simulator closely. The measured V<sub>GS</sub> reads low because the meter’s ≈10 MΩ input loads the 1 MΩ gate resistor, and a real MOSFET’s V<sub>th</sub> differs from the model’s 2 V.',
+  photos:[['lab5-p1','Whiteboard: 15 V, 4.7 kΩ, 680 Ω'],['lab5-p2','Measuring V<sub>GS</sub>'],['lab5-p3','V<sub>GS</sub> = 1.9 V'],['lab5-p4','Measuring V<sub>DS</sub>'],['lab5-p5','V<sub>DS</sub> = 9.6 V'],['lab5-p6','Measuring I<sub>D</sub>'],['lab5-p7','I<sub>D</sub> = 0.7 mA'],['lab5-p8','Measuring I<sub>S</sub>'],['lab5-p9','I<sub>S</sub> = 0.7 mA']]}
+];
+const photoSrc=n=>'lab-photos/'+n+'.jpg';
+let realLab=-1;
+function renderReal(){
+ const r=REAL[G.lab],box=el('gReal');
+ box.hidden=!r;if(!r||realLab===G.lab)return;
+ realLab=G.lab;box.open=false;
+ el('gRealNote').innerHTML=r.note;
+ el('gRealGrid').innerHTML=r.photos.map(([n,c],i)=>`<button type="button" data-g="photo" data-i="${i}" title="${c.replace(/<[^>]+>/g,'')}"><img loading="lazy" src="${photoSrc(n)}" alt="${c.replace(/<[^>]+>/g,'')}"></button>`).join('');
+}
+function showPhoto(i){
+ const ph=REAL[G.lab].photos,n=ph.length;i=(i+n)%n;
+ const d=$('#dlg');
+ d.innerHTML=`<div class="fig-dlg"><h3>Lab ${G.lab+1} · from the real lab (${i+1}/${n})</h3><img src="${photoSrc(ph[i][0])}" alt=""><p class="instrument-note">${ph[i][1]}</p><p class="real-nav"><button data-p="-1">← Prev</button><button data-a="close">Close</button><button data-p="1">Next →</button></p></div>`;
+ d.hidden=false;
+ d.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>showPhoto(i+ +b.dataset.p));
+}
 function render(){
  guide.classList.toggle('free',free());
  guide.classList.toggle('collapsed',!!prog.collapsed);
  guide.querySelector('[data-g="toggle"]').setAttribute('aria-expanded',String(!prog.collapsed));
  if(free()){
-  el('gKicker').textContent='Free build';el('gTitle').textContent='Pick a lab above to get its circuit diagram';
+  el('gReal').hidden=true;realLab=-1;el('gKicker').textContent='Free build';el('gTitle').textContent='Pick a lab above to get its circuit diagram';
   return;
  }
  const st=cur();
@@ -1606,6 +1644,7 @@ function render(){
  renderSteps();
  el('gImg').src='data:image/png;base64,'+FIGS[st.fig];el('gImg').alt='Circuit diagram: '+st.cap;
  el('gCap').textContent=st.cap;
+ renderReal();
  el('gGoal').textContent=st.goal;
  el('gParts').innerHTML='<b>You need</b>'+partsChips(st);
  el('gLive').hidden=!st.guided;
@@ -1694,6 +1733,7 @@ guide.addEventListener('click',e=>{
   try{buildSolution(cur())}catch(err){msg('Could not lay out this solution: '+err.message)}
  }
  else if(a==='check'){G.checked=true;update();if(!G.ok)el('gResult').scrollIntoView({block:'nearest',behavior:'smooth'})}
+ else if(a==='photo')showPhoto(+b.dataset.i);
  else if(a==='zoom'){
   const st=cur();
   $('#dlg').innerHTML=`<div class="fig-dlg"><h3>${esc(st.title)}</h3><img src="${el('gImg').src}" alt="${esc(st.cap)}"><p class="instrument-note">${esc(st.cap)}</p><p><button data-a="close">Close</button></p></div>`;
